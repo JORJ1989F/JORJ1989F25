@@ -1,6 +1,6 @@
 {
- "name": "Plush Valley Remastered",
- "short_name": "Plush Valley Remastered",
+ "name": "Plush Valley Beta",
+ "short_name": "Plush Valley Beta",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",

@@ -1,7 +1,17 @@
-/* Plush Valley Remastered: shared kit. Textures, materials, geometry builder and the instancing pool. Produced by Jack Orville Rose Jr. */
+/* Plush Valley Beta: shared kit. Textures, materials, geometry builder and the instancing pool. Produced by Jack Orville Rose Jr. */
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 export { THREE };
+/* ---------- light, for every surface at once ----------
+   Clouds: slow shade drifting over the land, taken out of the sunlight only, so shadows keep their sky colour.
+   Shadows: a crisp edge where a thing touches the ground, softer the farther its shadow has to travel (radius 2.5 and up asks for it). */
+{ const C = THREE.ShaderChunk; C.lights_fragment_begin = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef PV_CLOUD\ndirectLight.color*=cloudK(PVP,PVH);\n#endif');
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('float getShadow( sampler2D shadowMap', `vec2 pvDisc(float i,float n,mat2 R){float r=sqrt((i+.5)/n),a=i*2.39996;return R*vec2(cos(a),sin(a))*r;}
+float pvSoft(sampler2D m,vec2 sz,float rad,vec3 c,vec2 g){float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853;mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a));vec2 px=1./sz;float W=rad*5.,s=0.,n=0.;
+for(int i=0;i<8;i++){vec2 o=pvDisc(float(i),8.,R)*px*W;float z=c.z+clamp(dot(g,o),-.0035,.0035);float d=unpackRGBAToDepth(texture2D(m,c.xy+o));if(d<z-.0006){s+=z-d;n+=1.;}}if(n<.5)return 1.;
+float r=mix(1.1,W,clamp(s/n*26.,0.,1.)),q=0.;for(int i=0;i<16;i++){vec2 o=pvDisc(float(i),16.,R)*px*r;q+=texture2DCompare(m,c.xy+o,c.z+clamp(dot(g,o),-.0035,.0035)-r*.00002);}return q/16.;}
+float getShadow( sampler2D shadowMap`).replace('if ( frustumTest ) {', `vec3 pvx=dFdx(shadowCoord.xyz),pvy=dFdy(shadowCoord.xyz);if(frustumTest&&shadowRadius>2.45){float dt=pvx.x*pvy.y-pvx.y*pvy.x;vec2 g=abs(dt)<1e-12?vec2(0.):vec2(pvy.y*pvx.z-pvx.y*pvy.z,pvx.x*pvy.z-pvy.x*pvx.z)/dt;return mix(1.,pvSoft(shadowMap,shadowMapSize,shadowRadius,shadowCoord.xyz,g),shadowIntensity);}
+		if ( frustumTest ) {`); }
 const base = new URL('../', import.meta.url).href;
 export const url = p => base + p;
 export const V3 = THREE.Vector3, TAU = Math.PI * 2;
@@ -16,15 +26,16 @@ export const col = (c, k = 1, sat = 1) => { const q = new THREE.Color(c); if (sa
 /* uniforms every material shares */
 export const U = {
   uT: { value: 0 }, uWind: { value: .2 }, uSnow: { value: 0 }, uWet: { value: 0 }, uFade: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) },
-  uNz: { value: null }, uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uFall: { value: 0 }, uScene: { value: null }, uProj: { value: new THREE.Matrix4() }, uNight: { value: 0 }, uBend: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) }
+  uNz: { value: null }, uSunDir: { value: new V3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uFall: { value: 0 }, uScene: { value: null }, uProj: { value: new THREE.Matrix4() }, uNight: { value: 0 }, uCloud: { value: 0 }, uRim: { value: 1 }, uHi: { value: 0 }, uBend: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -99, 0, 0)) }
 };
-export const Q = { tier: 'high', tex: 1024, aniso: 8, maxTex: 4096 };
+export const Q = { tier: 'high', ultra: false, tex: 1024, dir: 'tex/', aniso: 8, maxTex: 4096, live: {} };
 
 /* ---------- textures ---------- */
 const TX = {}; let pending = 0, done = 0; export const onProgress = { fn: null };
+export const eachTex = f => { for (const k in TX) f(TX[k]); };
 const tick = d => { pending += d > 0 ? 1 : 0; done += d < 0 ? 1 : 0; onProgress.fn && onProgress.fn(done, pending); };
 const jobs = [];
-async function bitmap(f, size) { const r = await fetch(url('tex/' + f)); if (!r.ok) throw new Error(f); const b = await r.blob(); const o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; let i = await createImageBitmap(b, o); if (size && i.width > size) { const j = await createImageBitmap(i, Object.assign({ resizeWidth: size, resizeHeight: Math.round(size * i.height / i.width), resizeQuality: 'high' }, o)); i.close(); i = j; } return i; }
+async function bitmap(f, size) { const r = await fetch(url(Q.dir + f)); if (!r.ok) throw new Error(f); const b = await r.blob(); const o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; let i = await createImageBitmap(b, o); if (size && i.width > size) { const j = await createImageBitmap(i, Object.assign({ resizeWidth: size, resizeHeight: Math.round(size * i.height / i.width), resizeQuality: 'high' }, o)); i.close(); i = j; } return i; }
 export function tx(f, o = {}) {
   const k = f + (o.srgb ? 's' : '') + (o.clamp ? 'c' : ''); if (TX[k]) return TX[k];
   const t = TX[k] = new THREE.Texture(); if (!o.clamp) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Q.aniso; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
@@ -35,7 +46,13 @@ export const track = p => { tick(1); jobs.push(p.then(r => { tick(-1); return r;
 export async function pixels(f, n) { const b = await bitmap(f, 0), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, n, n); b.close(); return g.getImageData(0, 0, n, n).data; }
 
 /* ---------- material patching: snow, rain, wear, see-through and wind ---------- */
-export const NOISE = `uniform sampler2D uNz; uniform float uT,uWind,uSnow,uWet,uNight; uniform vec4 uFade; uniform vec2 uRes; uniform vec3 uSunDir,uSunCol;
+export const NOISE = `uniform sampler2D uNz; uniform float uT,uWind,uSnow,uWet,uNight; uniform vec4 uFade; uniform vec2 uRes; uniform vec3 uSunDir,uSunCol;uniform float uCloud;
+#define PV_CLOUD
+#ifndef PVP
+#define PVP vW.xz
+#define PVH vW.y
+#endif
+float cloudK(vec2 p,float h){vec2 q=(p-uSunDir.xz/max(uSunDir.y,.3)*h)*.0115+uT*vec2(.0046,.0017);float n=texture2D(uNz,q).r*.62+texture2D(uNz,q*2.6+.4).g*.38;return 1.-uCloud*smoothstep(.47,.63,n);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
 export const FADE = `if(uFade.z>0.){vec2 sp=gl_FragCoord.xy/uRes*2.-1.;sp.x*=uRes.x/uRes.y;float fd=distance(sp,uFade.xy);if(vViewPosition.z<uFade.w&&fd<uFade.z){if(ign(gl_FragCoord.xy)>mix(.1,1.,smoothstep(uFade.z*.55,uFade.z,fd)))discard;}}`;

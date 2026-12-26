@@ -13,7 +13,8 @@ window.__mmPlaying = function () { return (game.sceneName === 'world' && game.wo
 /* =====================================================================
    SECTION: CONFIG & UTILS
    ===================================================================== */
-const VERSION = '3.1';
+const VERSION = '0.9 Beta';
+const OPT = window.PVOPT; // every setting: beta/options.js
 let VIEW_W = 960;
 const VIEW_H = 540, TILE = 32;
 /* ----- play-area zoom (V key, or ZOOM on the phone controller) ----- */
@@ -28,9 +29,9 @@ const ACTOR_SCALE = 1.25;            // in-world plushie (player / villager / ra
 const STEP = 1 / 60;                 // fixed update step
 const MAX_FRAME = 0.25;              // delta cap
 const DEBUG = /[?&]debug/.test(location.search);
-const SAVE_KEY = 'plushvalley4k_v1';
-// First visit: bring farms, stickers and unlocks over from the original Plush Valley. The two keep separate saves after that.
-try { if (!localStorage.getItem(SAVE_KEY + '_from')) { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('plushvalley_v1') === 0) { const to = SAVE_KEY + k.slice(14); if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)); } } localStorage.setItem(SAVE_KEY + '_from', '1'); } } catch (e) { }
+const SAVE_KEY = 'plushvalleybeta_v1';
+// First visit: bring farms, stickers and unlocks over from Plush Valley Remastered, or from the original where there is no Remastered farm. Those saves are only read, never changed.
+try { if (!localStorage.getItem(SAVE_KEY + '_from')) { for (const old of ['plushvalley4k_v1', 'plushvalley_v1']) { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(old) === 0 && !/_from$/.test(k)) ks.push(k); } if (ks.some(k => /_slot\d$/.test(k)) || (old === 'plushvalley_v1' && ks.length)) { for (const k of ks) { const to = SAVE_KEY + k.slice(old.length); if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)); } break; } } localStorage.setItem(SAVE_KEY + '_from', '1'); } } catch (e) { }
 const SAVE_VERSION = 1;
 
 // One palette to rule the felt.
@@ -903,7 +904,7 @@ class AudioEngine {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      this.ctx = new AC(); const c = this.ctx;
+      this.ctx = window.PVAUDIO || new AC(); const c = this.ctx; if (c.state === 'suspended') c.resume().catch(() => {});
       this.master = c.createGain(); this.comp = c.createDynamicsCompressor(); this.master.connect(this.comp); this.comp.connect(c.destination);
       this.music = c.createGain(); this.music.connect(this.master); this.sfxG = c.createGain(); this.sfxG.connect(this.master);
       // noise buffer for percussion, rain, puffs
@@ -3893,7 +3894,7 @@ class SettingsScene extends Scene {
   enter(arg) { this.t = 0; this.focus = 0; this.scroll = 0; this.arg = arg || {}; }
   items() { const s = game.settings; const tog = (k, label, inv) => ({ label, right: (inv ? !s[k] : s[k]) ? 'ON' : 'off', fn: () => { s[k] = !s[k]; game.saveProfile(); game.audio.applyVolumes(); } }); const adj = (k, label, step, mn, mx, fmt) => ({ label, right: fmt(s[k]), adj: d => { s[k] = clamp(Math.round((num(s[k]) + d * step) * 100) / 100, mn, mx); game.saveProfile(); game.audio.applyVolumes(); } });
     const out = [adj('music', 'Music volume', 0.1, 0, 1, v => Math.round(v * 100) + '%'), adj('sfx', 'SFX volume', 0.1, 0, 1, v => Math.round(v * 100) + '%'), tog('mute', 'Mute (M)'),
-      ...(G3 ? [{ label: '3D resolution' + (G3.resSet === 'auto' ? '  (now ' + G3.resNow() + ')' : ''), right: G3.resSet === 'auto' ? 'automatic' : G3.resSet, fn: () => G3.setRes(G3.RES[(G3.RES.indexOf(G3.resSet) + 1) % G3.RES.length]) }, { label: '3D detail  (restarts the game)', right: G3.tier, fn: () => { if (game.world) game.saveSlotAuto(); G3.setTier({ high: 'medium', medium: 'low', low: 'high' }[G3.tier]); location.reload(); } }, { label: 'Camera (B)', right: ['tilted', 'low', 'from above'][G3.saved], fn: () => G3.setView((G3.saved + 1) % 3) }] : []),
+      ...(G3 ? [{ label: '3D resolution' + (G3.resSet === 'auto' ? '  (now ' + G3.resNow() + ')' : ''), right: G3.resSet === 'auto' ? 'automatic' : G3.resSet, fn: () => OPT.move('res', 1) }, { label: 'Graphics level  (loads the valley again)', right: OPT.level(), fn: () => { if (game.world) game.saveSlotAuto(); PVSTART.choose(); } }, { label: 'Camera (B)', right: ['tilted', 'low', 'from above'][G3.saved], fn: () => G3.setView((G3.saved + 1) % 3) }] : []),
       { label: G3 ? 'Interface and particles' : 'Quality', right: s.quality, fn: () => { const q = ['auto', 'high', 'medium', 'low']; s.quality = q[(q.indexOf(s.quality) + 1) % 4]; game.saveProfile(); } }, tog('lowfx', 'Low-FX'), tog('silly', 'Reduce Silliness (less shake/flash/zoom)', true), tog('colorblind', 'Colorblind-safe indicators'),
       adj('textSize', 'Text size', 0.1, 0.8, 1.3, v => Math.round(v * 100) + '%'), tog('subtitles', 'Narrator subtitles'), tog('rumble', 'Controller rumble'), tog('haptics', 'Phone haptics'), adj('touchSize', 'Touch button size', 0.1, 0.7, 1.4, v => Math.round(v * 100) + '%'), adj('touchOpacity', 'Touch button opacity', 0.1, 0.3, 1, v => Math.round(v * 100) + '%'),
       tog('autoUse', 'Assist: auto-use tool while held'), tog('tapMove', 'Touch: tap-to-move'), tog('holdToggle', 'Hold-to-toggle run'),
@@ -5872,6 +5873,14 @@ let CLOTH = null; function cloth3() { if (!CLOTH) { CLOTH = new Image(); CLOTH.s
 if (G3) { cloth3(); drawQuiltBG = function (ctx, t, tint) { const im = cloth3(); ctx.fillStyle = '#272a4c'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); if (im) { const s = Math.max(VIEW_W / im.width, VIEW_H / im.height); ctx.drawImage(im, (VIEW_W - im.width * s) / 2, (VIEW_H - im.height * s) / 2, im.width * s, im.height * s); } if (tint && tint[0]) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.35; ctx.fillStyle = tint[0]; ctx.fillRect(0, 0, VIEW_W, VIEW_H); ctx.restore(); } }; }
 
 /* ---------- boot ---------- */
+/* ===== BETA SECTIONS (start) ===== */
+/* Plush Valley Beta: ties the settings to the game's own rules, which stay as they are. Produced by Jack Orville Rose Jr. */
+/* the title has been reached, so the start worked */
+{ const enter = TitleScene.prototype.enter; TitleScene.prototype.enter = function (a) { enter.call(this, a); if (window.PVSTART) PVSTART.ready(); if (window.PVOFFLINE) { const f = PVOFFLINE; PVOFFLINE = null; setTimeout(f, 2500); } }; }
+/* frame rate limit */
+{ const loop = Game.prototype.loop; let due = 0; Game.prototype.loop = function (ts) { const f = OPT.val('fps'); if (f && ts < due - 1.5) { requestAnimationFrame(t => this.loop(t)); return; } due = Math.max(due + 1000 / (f || 1000), ts - 1000 / (f || 1000) + 1000 / (f || 1000)); loop.call(this, ts); }; }
+
+/* ===== BETA SECTIONS (end) ===== */
 const game = new Game();
 const boot = () => { try { game.init(); if (window.PV3D && PV3D.up) PV3D.up(); } catch (e) { showCrash(e && e.stack || e); } };
 if (G3) G3.attach({ T, TILE, ACTOR_SCALE, ITEMS, CROPS, SPECIES, HATS, PLACEABLES, CHAPTERS, game, genFarm, genVillage, genWilds, genCave }).then(boot, e => { console.error(e); showCrash(e && e.stack || e); }); else boot();

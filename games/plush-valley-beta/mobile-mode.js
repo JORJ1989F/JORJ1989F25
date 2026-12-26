@@ -424,7 +424,7 @@
 
 
 MobileMode.init({
-  id: 'plush-valley-4k', canvas: '#game', aspect: 16 / 9,
+  id: 'plush-valley-beta', canvas: '#game', aspect: 16 / 9,
   onView: function (a) { if (window.plushSetView) window.plushSetView(a); },
   playing: function () { try { return !!window.__mmPlaying && window.__mmPlaying(); } catch (e) { return false; } },
   gestureHelp: 'Drag to walk. Tap anywhere to use your tool. Two-finger tap opens the pause menu.',

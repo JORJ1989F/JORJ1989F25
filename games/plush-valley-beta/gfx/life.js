@@ -1,4 +1,4 @@
-/* Plush Valley Remastered: meadow flowers, fallen leaves and petals, and the small things that fly. Produced by Jack Orville Rose Jr. */
+/* Plush Valley Beta: meadow flowers, fallen leaves and petals, and the small things that fly. Produced by Jack Orville Rose Jr. */
 import { THREE, V3, U, Q, TAU, B, M, NOISE, proto, rng, h2, lerp, clamp, sstep, leafGeo } from './kit.js';
 import { G } from './land.js';
 const PI = Math.PI, N = (h, m, l) => Q.tier === 'high' ? h : Q.tier === 'medium' ? m : l, R = 34;
@@ -12,7 +12,7 @@ export function makeBlooms() {
   for (const s of [-1, 1]) quad([0, .05, 0], [s * .10, .28, .05], [s * .19, .50, .02], [s * .07, .32, -.05], .1);
   const n = 7; for (let i = 0; i < n; i++) { const a = i / n * TAU, w = .36, c = Math.cos(a), s = Math.sin(a), at = (r, d, y) => [Math.cos(a + d) * r, 1 + y, Math.sin(a + d) * r]; quad(at(.03, 0, 0), at(.13, -w, .035), at(.205, 0, .045 + (i % 2) * .02), at(.13, w, .035), 1); }
   { const o = P.length / 3; P.push(0, 1.055, 0); C.push(2); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; P.push(Math.cos(a) * .06, 1.03, Math.sin(a) * .06); C.push(2); } for (let i = 0; i < 6; i++) I.push(o, o + 1 + (i + 1) % 6, o + 1 + i); }
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('pt', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); const n0 = N(9000, 4200, 900); g.setAttribute('go', spread(n0, 21)); g.instanceCount = n0;
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('pt', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); const n0 = N(9000, 4200, 900); g.setAttribute('go', spread(Math.round(n0 * 1.5), 21)); g.instanceCount = n0; g.userData.base = n0;
   const pal = { value: [0, 1, 2, 3].map(() => new THREE.Color()) }, amt = { value: 1 }; const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U, G, { pal, amt }); s.vertexShader = HEAD + 'attribute float pt;varying vec3 vK;varying float vP;uniform vec3 pal[4];uniform float amt;\n' + s.vertexShader.replace('#include <begin_vertex>', SPOT + `
 float dn=q2.b*(1.-smoothstep(.12,.4,max(max(q1.r,q1.g),max(q1.b,q1.a))))*(1.-smoothstep(.1,.3,q2.g));float dr=texture2D(uNz,p0*.052+.6).r,kd=texture2D(uNz,p0*.031+.15).g;float drift=smoothstep(.50,.66,dr)+.05;float keep=step(go.z,dn*drift*amt)*edge;float hh=(.13+.15*go.w)*step(.02,keep);int id=int(floor(fract(kd*3.1+step(.82,go.w)*.27)*4.));
@@ -24,7 +24,7 @@ transformed+=vec3(p0.x,-.02,p0.y);vP=pt;vK=id==0?pal[0]:id==1?pal[1]:id==2?pal[2
 }
 /* petals in spring, leaves in fall: on grass, paths and cobbles alike */
 export function makeLitter() {
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, 0, .10, -.30, .5, 0, 0, 0, .10, .30, 0, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 4, 1, 1, 4, 2, 0, 3, 4, 4, 3, 2]); const n = N(11000, 5200, 1400); g.setAttribute('go', spread(n, 77)); g.instanceCount = n;
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, 0, .10, -.30, .5, 0, 0, 0, .10, .30, 0, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 4, 1, 1, 4, 2, 0, 3, 4, 4, 3, 2]); const n = N(11000, 5200, 1400); g.setAttribute('go', spread(Math.round(n * 1.5), 77)); g.instanceCount = n; g.userData.base = n;
   const pal = { value: [0, 1, 2, 3].map(() => new THREE.Color()) }, amt = { value: 0 }, sz = { value: .1 }, lift = { value: .1 }; const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U, G, { pal, amt, sz, lift }); s.vertexShader = HEAD + 'varying vec3 vK;uniform vec3 pal[4];uniform float amt,sz,lift;\n' + s.vertexShader.replace('#include <begin_vertex>', SPOT + `
 float hard=max(max(q1.r,q1.g),max(q1.b,q1.a));float wet=smoothstep(.08,.2,q2.g);float heap=smoothstep(.40,.68,texture2D(uNz,p0*.075+.4).r);float keep=step(go.z,amt*(.16+.9*q2.a+.4*heap)*(1.-wet))*edge*step(.02,q2.b+hard);float a=go.w*77.;float sw=max(0.,sin(uT*.6+go.w*30.)-.97)*uWind*20.;

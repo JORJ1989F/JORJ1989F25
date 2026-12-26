@@ -1,4 +1,4 @@
-/* Plush Valley Remastered: trees, hedges, stones, wild plants and crops. Produced by Jack Orville Rose Jr. */
+/* Plush Valley Beta: trees, hedges, stones, wild plants and crops. Produced by Jack Orville Rose Jr. */
 import { THREE, V3, U, Q, TAU, B, M, Proto, proto, mat, glow, enh, tx, url, track, rng, h2, fbm, lerp, clamp, leafGeo, boxUV, col } from './kit.js';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 
@@ -43,7 +43,7 @@ export const wildflower = k => proto('wf' + k, () => { const r = rng(k + 40), b 
 /* ---------- scanned stones and plants ---------- */
 const SC = {};
 export async function loadScans() {
-  const L = new GLTFLoader(); const q = new THREE.Matrix4(); const get = n => track(L.loadAsync(url('models/' + n + '.glb')));
+  const L = new GLTFLoader(); const q = new THREE.Matrix4(); const get = n => track(L.loadAsync(url((Q.small ? 'models/lo/' : 'models/') + n + '.glb')));
   const one = async (n, key, size, o = {}) => { const g = await get(n); g.scene.updateMatrixWorld(true); const list = []; g.scene.traverse(m => { if (m.isMesh) list.push(m); }); let i = 0; const pre = list.map(m => { const s = m.geometry, G = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = s.attributes[k]; if (!a) continue; const f = new Float32Array(a.count * a.itemSize); for (let j = 0; j < a.count; j++) for (let c = 0; c < a.itemSize; c++) f[j * a.itemSize + c] = a.getComponent(j, c); G.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } G.setIndex(s.index); G.applyMatrix4(m.matrixWorld); const col = new Float32Array(G.attributes.position.count * 3).fill(1); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); return { G, m: m.material }; });
     const mats = new Map(); for (const p of pre) { if (!mats.has(p.m)) { const m = p.m.clone(); m.vertexColors = true; if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = .4; m.transparent = false; m.depthWrite = true; } if (o.rough) m.roughness = o.rough; enh(m, { fade: 1, wear: .15, wind: o.leaf ? .7 : 0, snow: o.leaf ? .8 : 1, key: 'scan' }); for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = Q.aniso; mats.set(p.m, m); } }
     const make = ps => { const bb = new THREE.Box3(); for (const p of ps) { p.G.computeBoundingBox(); bb.union(p.G.boundingBox); } const c = bb.getCenter(new V3()), s = bb.getSize(new V3()), k = size / (o.by === 'y' ? s.y : Math.max(s.x, s.z, o.flat ? 0 : s.y)); q.makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y - s.y * (o.sink || 0), -c.z)); return ps.map(p => ({ geo: p.G.clone().applyMatrix4(q), mat: mats.get(p.m) })); };

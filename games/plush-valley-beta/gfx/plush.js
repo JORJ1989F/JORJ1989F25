@@ -1,4 +1,4 @@
-/* Plush Valley Remastered: the cast. Stuffed toys with real pile: layered fur shells over a soft body, button eyes, stitched mouths, hats and tools.
+/* Plush Valley Beta: the cast. Stuffed toys with real pile: layered fur shells over a soft body, button eyes, stitched mouths, hats and tools.
    Produced by Jack Orville Rose Jr. */
 import { THREE, V3, U, Q, TAU, B, M, proto, mat, glow, tx, rng, h2, lerp, clamp, sstep, leafGeo, col } from './kit.js';
 import { toolProto, itemProto } from './props.js';
@@ -19,7 +19,9 @@ diffuseColor.rgb=mix(pow(diffuseColor.rgb,vec3(1.34)),diffuseColor.rgb,smoothste
 {vec3 fv=normalize(vViewPosition);float rim=pow(1.-clamp(dot(fv,normal),0.,1.),2.6);vec3 ld=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);reflectedLight.indirectDiffuse+=diffuseColor.rgb*irradiance*RECIPROCAL_PI*rim*1.15;reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*rim*(.13+.75*pow(clamp(dot(-fv,ld),0.,1.),2.))*(.3+vS)*.5;}`); };
   m.customProgramCacheKey = () => 'fur' + (shells ? 1 : 0); return m;
 }
-export const SHELLS = () => Q.tier === 'high' ? 20 : Q.tier === 'medium' ? 11 : 5;
+let SHN = 0; const FURG = []; const pile = n => new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => (i + 1) / n), 1);
+export const SHELLS = () => SHN || (SHN = window.PVOPT ? PVOPT.val('fur') : 11);
+export const setShells = n => { if (n === SHN) return; SHN = n; for (const b of FURG) { b.setAttribute('aS', pile(n)); b.instanceCount = n; } };
 const FM = new Map(); const furMats = len => { const k = len.toFixed(3); if (!FM.has(k)) FM.set(k, [furMat(len, 0), furMat(len, 1)]); return FM.get(k); };
 /* builder for the furry parts: each vertex belongs to one bone */
 class Fur {
@@ -30,7 +32,7 @@ class Fur {
   }
   ell(bone, rx, ry, rz, c, o = {}) { const s = o.seg || 16, g = new THREE.SphereGeometry(1, s, Math.round(s * .72)), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (o.def) o.def(v); p.setXYZ(i, v.x * rx, v.y * ry, v.z * rz); } g.computeVertexNormals(); weld(g, s + 1); return this.add(g, bone, c, o); }
   tube(bone, pts, r, c, o = {}) { const cu = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), n = o.n || 14, sg = 9, g = new THREE.TubeGeometry(cu, n, 1, sg), P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i <= n; i++) { const t = i / n, q = cu.getPointAt(t), k = typeof r === 'function' ? r(t) : r; for (let j = 0; j <= sg; j++) { const a = i * (sg + 1) + j; P.setXYZ(a, q.x + N.getX(a) * k, q.y + N.getY(a) * k, q.z + N.getZ(a) * k); } } const e = cu.getPointAt(1); this.add(g, bone, c, o); return this; }
-  build() { const mk = G => { G.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); G.setAttribute('aLen', new THREE.Float32BufferAttribute(this.L, 1)); const si = new Uint16Array(this.n * 4), sw = new Float32Array(this.n * 4); for (let i = 0; i < this.n; i++) { si[i * 4] = this.J[i]; sw[i * 4] = 1; } G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); G.setIndex(this.I); return G; }; const n = SHELLS(), a = mk(new THREE.BufferGeometry()), b = mk(new THREE.InstancedBufferGeometry()); b.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => (i + 1) / n), 1)); b.instanceCount = n; return [a, b]; }
+  build() { const mk = G => { G.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); G.setAttribute('aLen', new THREE.Float32BufferAttribute(this.L, 1)); const si = new Uint16Array(this.n * 4), sw = new Float32Array(this.n * 4); for (let i = 0; i < this.n; i++) { si[i * 4] = this.J[i]; sw[i * 4] = 1; } G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); G.setIndex(this.I); return G; }; const n = SHELLS(), a = mk(new THREE.BufferGeometry()), b = mk(new THREE.InstancedBufferGeometry()); b.setAttribute('aS', pile(n)); b.instanceCount = n; FURG.push(b); return [a, b]; }
 }
 function weld(g, w) { const n = g.attributes.normal, h = n.count / w; for (let j = 0; j < h; j++) { const a = j * w, b = a + w - 1, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); } for (const [j, s] of [[0, 1], [h - 1, -1]]) for (let i = 0; i < w; i++) n.setXYZ(j * w + i, 0, s, 0); }
 export const partMesh = (p, cast = true) => { const g = new THREE.Group(); for (const q of p.parts) { const m = new THREE.Mesh(q.geo, q.mat); m.castShadow = cast && !q.mat.transparent; m.receiveShadow = true; m.frustumCulled = false; g.add(m); } return g; };
