@@ -4,7 +4,7 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 
 /* ---------- foliage cards from the 4 x 4 leaf atlas ---------- */
 let LM = null, EM = null, WM = null;
-export const leafMat = (ever = 0) => { const k = ever === 2 ? WM : ever ? EM : LM; if (k) return k; const m = new THREE.MeshStandardMaterial({ map: tx('foliage.webp', { srgb: 1, big: 2, clamp: 1 }), alphaTest: .42, side: THREE.DoubleSide, roughness: .62, vertexColors: true, envMapIntensity: .55 }); enh(m, { leaf: 1, fade: 1, wind: 1, key: 'e' + ever, trans: ever === 2 ? .2 : ever ? .25 : .6, frag: ever ? f => f.replace('lt*(lm*2.6+.05),uFall)', 'diffuseColor.rgb*lt,uFall)') : null }); if (ever === 2) WM = m; else if (ever) EM = m; else LM = m; return m; };
+export const leafMat = (ever = 0) => { const k = ever === 2 ? WM : ever ? EM : LM; if (k) return k; const m = new THREE.MeshStandardMaterial({ map: tx('foliage.webp', { srgb: 1, big: 2, clamp: 1 }), alphaTest: .42, side: THREE.DoubleSide, roughness: .82, vertexColors: true, envMapIntensity: .22 }); enh(m, { leaf: 1, fade: 1, wind: 1, key: 'e' + ever, trans: ever === 2 ? .2 : ever ? .25 : .6, frag: ever ? f => f.replace('lt*(lm*2.6+.05),uFall)', 'diffuseColor.rgb*lt,uFall)') : null }); if (ever === 2) WM = m; else if (ever) EM = m; else LM = m; return m; };
 const SPR = new THREE.Color(3.1, 2.7, 1.35), TUFT = new THREE.Color(.40, .62, .50); const _t = new V3(), _n = new V3();
 export class Leaves { // builds one geometry of bent cards
   constructor() { this.P = []; this.N = []; this.U = []; this.C = []; }

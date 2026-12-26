@@ -13,6 +13,7 @@ export function board(b, t, w, h, x, y, z, o = {}) { const g = new THREE.PlaneGe
 /* ---------- house kit ---------- */
 /* roof with its ridge along x, stepped in courses; axis 'z' turns it */
 export function roof(b, w, d, y, rise, m, c, o = {}) {
+  if (m === M.slate || m === M.shingle) c = new THREE.Color(c).multiplyScalar(m === M.slate ? 2.6 : 2.1); /* these two were photographed very dark */
   const half = d / 2, L = Math.hypot(half, rise), a = Math.atan2(rise, half), n = Math.max(4, Math.round(L / .3)), T = new THREE.Matrix4().makeRotationY(o.axis === 'z' ? PI / 2 : 0).setPosition(o.x || 0, 0, o.z || 0);
   for (const s of [1, -1]) for (let i = 0; i < n; i++) { const t = (i + .5) / n, l = L / n * 1.28; const g = new THREE.BoxGeometry(w, .055, l, 1, 1, 1); b.add(g, m, { x: 0, y: y + rise * (1 - t) + .035, z: s * half * t, rx: s * (a - .055), m: T, c, k: lerp(.88, 1.08, h2(i, s + 3, w * 9 | 0)), off: h2(i, 7, s + 4) }); }
   const rg = o.ridge === undefined ? c : o.ridge; for (let i = 0; i < Math.ceil(w / .32); i++) b.cyl(m, .075, .085, .345, -w / 2 + .16 + i * .32, y + rise + .045, 0, { mid: 1, rz: PI / 2, m: T, c: rg, k: .95, seg: 10 });

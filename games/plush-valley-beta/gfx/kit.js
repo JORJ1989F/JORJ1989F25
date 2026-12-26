@@ -55,7 +55,7 @@ export const NOISE = `uniform sampler2D uNz; uniform float uT,uWind,uSnow,uWet,u
 float cloudK(vec2 p,float h){vec2 q=(p-uSunDir.xz/max(uSunDir.y,.3)*h)*.0115+uT*vec2(.0046,.0017);float n=texture2D(uNz,q).r*.62+texture2D(uNz,q*2.6+.4).g*.38;return 1.-uCloud*smoothstep(.47,.63,n);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
-export const FADE = `if(uFade.z>0.){vec2 sp=gl_FragCoord.xy/uRes*2.-1.;sp.x*=uRes.x/uRes.y;float fd=distance(sp,uFade.xy);if(vViewPosition.z<uFade.w&&fd<uFade.z){if(ign(gl_FragCoord.xy)>mix(.1,1.,smoothstep(uFade.z*.55,uFade.z,fd)))discard;}}`;
+export const FADE = `if(uFade.z>0.){vec2 sp=gl_FragCoord.xy/uRes*2.-1.;sp.x*=uRes.x/uRes.y;vec2 fq=sp-uFade.xy;fq.y*=fq.y<0.?.60:1.15;float fd=length(fq);if(vViewPosition.z<uFade.w&&fd<uFade.z){float fk=smoothstep(uFade.z*.40,uFade.z,fd);if(ign(gl_FragCoord.xy)>mix(.06,1.,fk*fk))discard;}}`;
 export function enh(m, o = {}) {
   o = Object.assign({ snow: 1, wet: 1, fade: 0, wear: .22, wind: 0, leaf: 0, trans: .5, sway: 1 }, o);
   m.onBeforeCompile = s => {
@@ -80,7 +80,7 @@ vec3 lt=vColor.rgb;
 #else
 vec3 lt=vec3(1.);
 #endif
-float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*lt,lt*(lm*2.6+.05),uFall);float ln=texture2D(uNz,vW.xz*.31+vW.y*.17).g;diffuseColor.rgb*=.72+.56*ln;}`)
+float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*lt,lt*(lm*2.6+.05),uFall);float ln=texture2D(uNz,vW.xz*.31+vW.y*.17).g;diffuseColor.rgb*=(.72+.56*ln)*mix(mix(1.55,1.08,uFall),1.,uSnow);diffuseColor.r*=mix(1.08,1.,uFall);}`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     else if (o.wear) f = f.replace('#include <color_fragment>', `#include <color_fragment>
 {float wa=texture2D(uNz,vW.xz*.19+vW.y*.13).r,wb=texture2D(uNz,vec2(vW.x+vW.z,vW.y)*.53).g;diffuseColor.rgb*=1.+${o.wear.toFixed(3)}*((wa-.5)*1.8+(wb-.5)*1.4);}`);
@@ -173,7 +173,7 @@ export class Pool {
   grow(p) {
     const cap = Math.max(8, p.cap * 2), old = p.attr; const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16), c = p.o.tint ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3) : null; a.setUsage(THREE.DynamicDrawUsage); if (old) a.array.set(old.array); if (c && p.cattr) c.array.set(p.cattr.array);
     if (p.meshes) for (const m of p.meshes) { this.scene.remove(m); m.dispose(); }
-    p.meshes = p.parts.map(q => { const m = new THREE.InstancedMesh(q.geo, q.mat, 1); m.instanceMatrix = a; if (c) m.instanceColor = c; m.frustumCulled = false; m.castShadow = p.o.shadow !== false && !q.mat.transparent && !q.noShadow; m.receiveShadow = p.o.receive !== false; m.count = 0; if (q.mat.transparent) m.renderOrder = 3; if (p.o.order) m.renderOrder = p.o.order; if (p.o.layer) m.layers.set(p.o.layer); this.scene.add(m); return m; });
+    p.meshes = p.parts.map(q => { const m = new THREE.InstancedMesh(q.geo, q.mat, 1); m.instanceMatrix = a; if (c) m.instanceColor = c; m.frustumCulled = false; m.castShadow = p.o.shadow !== false && !q.mat.transparent && !q.noShadow; m.receiveShadow = p.o.receive !== false; m.count = 0; if (q.mat.transparent) m.renderOrder = 3; if (p.o.order) m.renderOrder = p.o.order; if (p.o.layer) m.layers.set(p.o.layer); if (p.o.pop) m.userData.pop = p.o.pop; this.scene.add(m); return m; });
     p.attr = a; p.cattr = c; p.cap = cap;
   }
   begin() { for (const p of this.live) p.n = 0; this.used.clear(); }
