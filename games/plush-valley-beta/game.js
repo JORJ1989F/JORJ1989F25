@@ -4076,8 +4076,8 @@ const GUIDE_SECTIONS = [
   ]},
   { t: 'Settings', b: [
     [`Where settings live`, `Settings is on the title screen. Changes save automatically. Options in the pause menu has many of the same settings.`],
-    [`Sound`, `Music volume and sound-effect volume from 0% to 100%. Mute turns all sound off. Press M any time to toggle mute.`],
-    [`Picture`, `3D resolution picks how sharp the valley is, up to 4K. Automatic finds the sharpest one your machine can keep smooth. 3D detail changes how much grass, shadow and fur is drawn, and restarts the game. Camera switches between tilted, low and from above, and so does the B key. V moves closer or further away. Low-FX removes extra particles and glow. Reduce Silliness turns off extra shaking, flashing and zooming. Colourblind-safe indicators make colour cues easier to tell apart.`],
+    [`Sound`, `Everything, music, effects, background, voices, menus, footsteps and warnings each have their own volume. There is mono, balance, bass, treble, night mode, and captions for sounds. Press M any time to toggle mute.`],
+    [`Picture`, `Graphics level opens the five cloth samples again: Quick, Medium, High, 4K Ultra and Auto. Below it you can set each thing by hand: resolution up to 4K, frame rate, fur, grass, shadows, water, lamps, brightness and more. Camera switches between tilted, low and from above, and so does the B key. V moves closer or further away. Comfort has color vision, high visibility, screen shake, flashes and less movement.`],
     [`Text and subtitles`, `Text size runs from 80% to 130%. Narrator subtitles show what the narrator says. Turn them off if you prefer.`],
     [`Controller and phone`, `Controller rumble and phone haptics can each be turned on or off.`],
     [`Touch`, `Touch button size and touch button opacity can be adjusted. Tap-to-move lets you tap the map to walk.`],
