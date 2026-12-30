@@ -1,12 +1,15 @@
 # JORJ1989F25: Plush Valley Beta
 
+## December 30, 2026: one copy of each game
+
+Plush Valley Beta was removed from this repo because it was a duplicate. The same game is in [JORJ1989F10](https://github.com/JORJ1989F/JORJ1989F10), and the library opens it from there.
+
 **Plush Valley Beta**, version 0.9. The cozy farming story made of felt and thread, relit from morning to midnight. Every place has its own light, clouds drift over the fields, and you pick how finely it is sewn, from Quick to 4K Ultra.
 
 Part of [J@ck's Projects](https://jorj1989f.github.io/JORJ1989F10/).
 
 | Title | Folder | Size | Earlier versions |
 | --- | --- | --- | --- |
-| Plush Valley Beta | `games/plush-valley-beta/` | 43 MB | [Plush Valley Remastered](https://jorj1989f.github.io/JORJ1989F07/games/plush-valley-4k/), [Plush Valley](https://jorj1989f.github.io/JORJ1989F04/games/plush-valley/) |
 
 New builds land on `main` as they are made. Work in progress is on `plush-valley-beta-work`.
 
